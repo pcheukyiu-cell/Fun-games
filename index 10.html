@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <title>星際戰士挑戰</title>
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background: linear-gradient(to bottom, #0f0f1a, #000);
+      border: 2px solid #00f0ff;
+    }
+    #info {
+      color: #00f0ff;
+      text-align: center;
+      font-family: 'Orbitron', sans-serif;
+      padding: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="info">
+    <h1>🚀 星際戰士挑戰</h1>
+    <p>遊戲說明：觸碰螢幕移動戰機，戰機會自動發射子彈。敵人隨機出現並發射子彈。挑戰時間 1 分鐘！</p>
+    <p>分數：<span id="score">0</span> | 剩餘時間：<span id="timeLeft">60</span> 秒</p>
+  </div>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let score = 0;
+    let timeLeft = 60;
+    let timer;
+    let gameOver = false;
+
+    // 戰機
+    const player = { x: 200, y: 500, width: 40, height: 40 };
+
+    // 子彈與敵人
+    const bullets = [];
+    const enemies = [];
+    const enemyBullets = [];
+
+    // 觸控移動
+    canvas.addEventListener("touchmove", e => {
+      const touch = e.touches[0];
+      player.x = touch.clientX - canvas.offsetLeft - player.width / 2;
+    });
+
+    // 自動發射子彈
+    setInterval(() => {
+      if (!gameOver) {
+        bullets.push({ x: player.x + player.width/2 - 2, y: player.y, width: 4, height: 10 });
+      }
+    }, 300);
+
+    // 隨機生成敵人
+    setInterval(() => {
+      if (!gameOver) {
+        const x = Math.random() * (canvas.width - 40);
+        enemies.push({ x, y: 0, width: 40, height: 40 });
+      }
+    }, 1000);
+
+    // 敵人發射子彈
+    setInterval(() => {
+      if (!gameOver) {
+        enemies.forEach(enemy => {
+          enemyBullets.push({ x: enemy.x + enemy.width/2 - 2, y: enemy.y + enemy.height, width: 4, height: 10 });
+        });
+      }
+    }, 1500);
+
+    // 遊戲倒數
+    timer = setInterval(() => {
+      timeLeft--;
+      document.getElementById("timeLeft").innerText = timeLeft;
+      if (timeLeft <= 0) {
+        gameOver = true;
+        clearInterval(timer);
+        alert("挑戰結束！你的分數是：" + score);
+      }
+    }, 1000);
+
+    // 繪製遊戲
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 玩家
+      ctx.fillStyle = "#00f0ff";
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+
+      // 子彈
+      ctx.fillStyle = "#ff0";
+      bullets.forEach((b, i) => {
+        b.y -= 5;
+        ctx.fillRect(b.x, b.y, b.width, b.height);
+        // 碰撞敵人
+        enemies.forEach((enemy, j) => {
+          if (b.x < enemy.x + enemy.width && b.x + b.width > enemy.x &&
+              b.y < enemy.y + enemy.height && b.y + b.height > enemy.y) {
+            enemies.splice(j, 1);
+            bullets.splice(i, 1);
+            score++;
+            document.getElementById("score").innerText = score;
+          }
+        });
+      });
+
+      // 敵人
+      ctx.fillStyle = "#f00";
+      enemies.forEach((enemy, i) => {
+        enemy.y += 2;
+        ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+        if (enemy.y > canvas.height) enemies.splice(i, 1);
+      });
+
+      // 敵人子彈
+      ctx.fillStyle = "#0f0";
+      enemyBullets.forEach((eb, i) => {
+        eb.y += 5;
+        ctx.fillRect(eb.x, eb.y, eb.width, eb.height);
+        // 碰撞玩家
+        if (eb.x < player.x + player.width && eb.x + eb.width > player.x &&
+            eb.y < player.y + player.height && eb.y + eb.height > player.y) {
+          gameOver = true;
+          clearInterval(timer);
+          alert("你被擊中！挑戰結束！分數：" + score);
+        }
+        if (eb.y > canvas.height) enemyBullets.splice(i, 1);
+      });
+
+      if (!gameOver) requestAnimationFrame(draw);
+    }
+    draw();
+  </script>
+</body>
+</html>
